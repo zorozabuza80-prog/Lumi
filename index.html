@@ -69,7 +69,8 @@ dialog .tema{height:112px;border-radius:14px;border:3px solid transparent;backgr
 dialog .tema[aria-pressed=true]{border-color:var(--acao)}
 .cor{display:flex!important;justify-content:space-between;align-items:center}
 .cor input{width:56px;height:36px;cursor:pointer}
-#cabeca.tres-d.inteiro{height:clamp(230px,44dvh,400px)}
+#cabeca.tres-d.inteiro{height:clamp(150px,40dvh,400px)}
+@media(max-height:500px){#cabeca.tres-d.inteiro{height:150px}}
 #testeAndro button{background:var(--fundo)}
 </style>
 </head>
@@ -803,6 +804,10 @@ aplicar();
   anel(andro, 0.1, 0.86, 1);
   peca(cilindro, detalhe, andro, 0, 0.93, 0, 0.08, 0.24, 0.08);
   peca(bola, luz, andro, 0, 0.55, 0.21, 0.06, 0.08, 0.03);
+  // casaco aberto atrás
+  const tecido = mat(0x6a48c8, 0.5, 0.2);
+  tecido.side = T.DoubleSide;
+  peca(new T.LatheGeometry([[0.44,-0.95],[0.34,-0.55],[0.24,-0.18],[0.17,0.02]].map(([x,y]) => new T.Vector2(x,y)), 32, Math.PI * 0.55, Math.PI * 0.9), tecido, andro, 0, 0, 0, 1, 1, 0.85);
   const lados = [-1, 1].map(l => {
     const ombro = junta(andro, 0.39 * l, 0.68);
     peca(bola, detalhe, ombro, 0, 0, 0, 0.11, 0.11, 0.11);
@@ -816,17 +821,26 @@ aplicar();
     const joelho = junta(quadril, 0, -0.82);
     peca(bola, detalhe, joelho, 0, 0, 0, 0.085, 0.085, 0.085);
     membro(joelho, 0.78, 0.08, 0.11, 0.055);
-    peca(bola, detalhe, joelho, 0, -0.81, 0.07, 0.085, 0.07, 0.17);
+    peca(curva([[0,-0.82],[0.082,-0.76],[0.09,-0.55],[0.12,-0.3],[0.116,-0.22]]), tecido, joelho);
+    anel(joelho, 0.118, -0.22, 1);
+    peca(bola, tecido, joelho, 0, -0.81, 0.07, 0.088, 0.072, 0.17);
+    peca(bola, tecido, ombro, 0.03 * l, 0.02, 0, 0.14, 0.12, 0.14);
     return { l, ombro, cotovelo, quadril, joelho };
   });
   // cabeça: mesmo visor e olhos da Lumi, com carenagem em formato de cabelo
   const cranio = new T.Group();
   cabeca.add(cranio);
   peca(bola, casco, cranio, 0, 0, 0, 0.9, 1.02, 0.95);
-  peca(bola, detalhe, cranio, 0, -0.08, -0.28, 1.12, 1.18, 0.82);
-  peca(new T.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.3), detalhe, cranio, 0, 0.02, 0.02, 0.95, 1.12, 1.02);
+  // cabelo longo, franja, cílios e bochechas
+  const cabelo = mat(0xa97cff, 0.28, 0.35), rosa = new T.MeshBasicMaterial({ color: 0xff8fc4 });
+  peca(curva([[0,-2.7],[0.55,-2.4],[1,-1.4],[1.14,-0.2],[0.9,0.7],[0,1.14]]), cabelo, cranio, 0, 0, -0.42, 1, 1, 0.55);
+  peca(new T.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.3), cabelo, cranio, 0, 0.02, 0.02, 0.96, 1.13, 1.04);
+  peca(bola, cabelo, cranio, -0.32, 0.74, 0.7, 0.62, 0.2, 0.3).rotation.z = 0.38;
+  peca(bola, cabelo, cranio, 0.52, 0.76, 0.62, 0.36, 0.16, 0.28).rotation.z = -0.5;
   for (const l of [-1, 1]){
-    peca(bola, detalhe, cranio, 0.94 * l, -0.5, 0, 0.22, 0.78, 0.45).rotation.z = 0.12 * l;
+    peca(curva([[0,-1.8],[0.14,-1.2],[0.22,-0.2],[0.16,0.5],[0,0.65]]), cabelo, cranio, 0.94 * l, 0, 0.12).rotation.z = 0.08 * l;
+    peca(bola, luz, cranio, 0.47 * l, 0.22, 0.93, 0.1, 0.025, 0.03).rotation.z = 0.65 * l;
+    peca(bola, rosa, cranio, 0.45 * l, -0.13, 0.92, 0.1, 0.05, 0.03);
     peca(new T.TorusGeometry(0.14, 0.035, 12, 32), luz, cranio, 1.13 * l, 0, 0).rotation.y = Math.PI / 2;
   }
   const visorMesh = cabeca.children[1];
@@ -870,6 +884,7 @@ aplicar();
     for (const p of lados){
       const l = p.l, onda = Math.sin(b / 2) * l;
       let om = [0, 0.14], co = [-0.18, -0.04], dobra = l === 1 ? 0.06 : 0;
+      if (anim === "parada" && l === -1){ om = [0.1, 0.75]; co = [-0.15, -1.65]; }
       if (anim === "acenar" && l === 1){ om = [0, 1.35]; co = [0, 1.5 + Math.sin(t * 9) * 0.4]; }
       if (anim === "pensar"){
         if (l === 1){ om = [-0.7, 0.1]; co = [-2.35, -0.6]; }
