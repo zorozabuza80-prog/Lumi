@@ -796,7 +796,7 @@ window.almaMudar = (corpo, avisos) => {
 };
 const chip = document.body.appendChild(Object.assign(document.createElement("button"),{id:"chip",type:"button"}));
 const zerar = Object.assign(document.createElement("button"),{type:"button"});
-const barra = (nome,n) => `<label>${nome}: ${Math.round(n)}<progress max="100" value="${n}"></progress></label>`;
+const barra = (nome,n) => `<label>${nome}: ${Math.round(n)}<progress max="100" value="${Number(n) || 0}"></progress></label>`;
 const lista = (nome,l) => `<h4>${nome}</h4>` + (l.length ? `<ul>${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>Ainda descobrindo.</p>");
 let armado = false;
 function desenhar(){
@@ -822,6 +822,50 @@ for (const [id,tipo] of [["baile","livre"],["baileAk","ak"]]) $(id).onclick = ()
   desenhar();
 };
 desenhar();
+})();
+</script>
+<script>
+// Backup: leva a Lumi inteira (menos a chave da API) para um arquivo.
+(() => {
+const vale = k => k.startsWith("lumi_") && k !== "lumi_chave";
+const juntar = () => Object.fromEntries(Object.keys(localStorage).filter(vale).map(k => [k, localStorage.getItem(k)]));
+const trocarPor = dados => { Object.keys(juntar()).forEach(k => localStorage.removeItem(k)); Object.entries(dados).forEach(([k,val]) => localStorage.setItem(k,val)); };
+const botao = texto => Object.assign(document.createElement("button"),{type:"button",textContent:texto});
+const guardar = botao("💾 Salvar backup"), abrirArq = botao("📂 Restaurar backup"), confirmar = botao("✅ Confirmar: substituir a Lumi atual");
+const arquivo = Object.assign(document.createElement("input"),{type:"file",accept:".json,application/json"});
+const aviso = document.createElement("p");
+confirmar.hidden = true;
+$("apagar").parentElement.append(guardar, abrirArq, confirmar, aviso);
+let pendente = null;
+guardar.onclick = () => {
+  const blob = new Blob([JSON.stringify({ app:"lumi", data:new Date().toISOString(), dados:juntar() })], { type:"application/json" });
+  const link = Object.assign(document.createElement("a"),{ href:URL.createObjectURL(blob), download:`lumi-backup-${new Date().toLocaleDateString("en-CA")}.json` });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  aviso.textContent = "Backup criado. Procure na pasta Downloads.";
+};
+abrirArq.onclick = () => arquivo.click();
+arquivo.onchange = async () => {
+  pendente = null; confirmar.hidden = true;
+  const escolhido = arquivo.files[0];
+  if (!escolhido) return;
+  try {
+    const b = JSON.parse(await escolhido.text());
+    const itens = Object.entries(b.dados).filter(([k,val]) => vale(k) && typeof val === "string");
+    if (b.app !== "lumi" || !itens.length) throw 0;
+    pendente = Object.fromEntries(itens);
+    confirmar.hidden = false;
+    aviso.textContent = `Backup de ${new Date(b.data).toLocaleString("pt-BR")} pronto para restaurar.`;
+  } catch { aviso.textContent = "Esse arquivo não é um backup da Lumi."; }
+  arquivo.value = "";
+};
+confirmar.onclick = () => {
+  if (!pendente) return;
+  const antes = juntar();
+  try { trocarPor(pendente); sessionStorage.setItem("voltou","1"); location.reload(); }
+  catch { try { trocarPor(antes); } catch {} aviso.textContent = "Não consegui restaurar. Talvez falte espaço no navegador."; }
+};
+if (sessionStorage.getItem("voltou")) { sessionStorage.removeItem("voltou"); falar("Voltei! Backup restaurado."); }
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
