@@ -69,9 +69,6 @@ dialog .tema{height:112px;border-radius:14px;border:3px solid transparent;backgr
 dialog .tema[aria-pressed=true]{border-color:var(--acao)}
 .cor{display:flex!important;justify-content:space-between;align-items:center}
 .cor input{width:56px;height:36px;cursor:pointer}
-#cabeca.tres-d.inteiro{height:clamp(150px,40dvh,400px)}
-@media(max-height:500px){#cabeca.tres-d.inteiro{height:150px}}
-#testeAndro button{background:var(--fundo)}
 </style>
 </head>
 <body>
@@ -111,13 +108,8 @@ dialog .tema[aria-pressed=true]{border-color:var(--acao)}
       <option value="russia">Exército Russo</option>
       <option value="noite">Noite neon</option>
       <option value="ouro">Dourada</option>
-      <option value="androide">Androide (teste)</option>
     </select>
   </label>
-  <div id="testeAndro" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px">
-    <button type="button" data-a="parada">Parada</button><button type="button" data-a="acenar">Acenar</button>
-    <button type="button" data-a="pensar">Pensar</button><button type="button" data-a="dancar">Dançar</button>
-  </div>
   <button id="baile" type="button">💃 Dançar</button>
   <button id="baileAk" type="button">🕺 Dança com AK-47</button>
   <label>Voz
@@ -185,7 +177,7 @@ function dancar(tipo){
     n++;
   }, 250);
 }
-const ROUPAS = { androide: "a forma androide, com corpo humanoide",
+const ROUPAS = {
   padrao: "a skin padrão: branco azulado com detalhes roxos",
   brasil: "a skin do Exército Brasileiro: camuflagem verde, boina verde e bandeira do Brasil no peito",
   russia: "a skin do Exército Russo: camuflagem digital, gorro de pele (ushanka) e bandeira da Rússia no peito",
@@ -201,7 +193,7 @@ function extras(){
   const agora = new Date().toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "medium" });
   return `Agora é ${agora}, no horário do aparelho. ` +
     `Você tem um corpo de robô em 3D. Agora está vestindo ${ROUPAS[$("skin").value]}. ` +
-    "Para trocar de roupa quando ele pedir (ou se você quiser combinar), acrescente no fim [vestir: padrao], [vestir: brasil], [vestir: russia], [vestir: noite], [vestir: ouro] ou [vestir: androide]. Pode juntar com a dança. " +
+    "Para trocar de roupa quando ele pedir (ou se você quiser combinar), acrescente no fim [vestir: padrao], [vestir: brasil], [vestir: russia], [vestir: noite] ou [vestir: ouro]. Pode juntar com a dança. " +
     "Você sabe dançar: se ele pedir para dançar, acrescente no fim [dancar: livre], ou [dancar: armas] se pedir a dança com as AK-47. " +
     "Se o usuário pedir um lembrete, acrescente no fim [lembrete: +MINUTOS | texto] ou [lembrete: AAAA-MM-DDTHH:MM | texto]. Só funciona com a página aberta. " +
     "Se ele contar o nome ou um gosto, ou pedir para lembrar de algo sobre ele, acrescente no fim [guardar: fato curto]. Nunca guarde senhas, documentos, números de cartão ou dados de saúde. " +
@@ -789,116 +781,7 @@ aplicar();
   peca(bola, pelo, chapeuRU, 0, 0.74, 0.7, 0.62, 0.17, 0.22);
   for (const l of [-1, 1]) peca(bola, pelo, chapeuRU, 1.17 * l, 0.18, 0, 0.22, 0.52, 0.42);
   peca(bola, mat(0xc0271d), chapeuRU, 0, 0.77, 0.93, 0.09, 0.09, 0.04);
-  // ---------- skin androide ----------
-  const andro = new T.Group();
-  robo.add(andro);
-  const curva = pts => new T.LatheGeometry(new T.SplineCurve((pts[0][1] > pts[pts.length-1][1] ? [...pts].reverse() : pts).map(([r,y]) => new T.Vector2(r,y))).getPoints(32).map(v => (v.x = Math.max(0.001, v.x), v)), 32);
-  const junta = (pai, x, y) => { const g = new T.Group(); g.position.set(x, y, 0); pai.add(g); return g; };
-  const membro = (pai, c, a, m, b) => peca(curva([[0,0],[a,-c*0.06],[m,-c*0.3],[b,-c*0.93],[0,-c]]), casco, pai);
-  const anel = (pai, r, y, sz) => { peca(new T.TorusGeometry(r, 0.012, 8, 40), luz, pai, 0, y, 0, 1, sz, 1).rotation.x = Math.PI / 2; };
-  // tronco: placas peitoral e do quadril, com a cintura articulada
-  const torax = peca(curva([[0,0.1],[0.17,0.14],[0.26,0.36],[0.32,0.58],[0.29,0.74],[0.1,0.84],[0,0.85]]), casco, andro, 0, 0, 0, 1, 1, 0.68);
-  peca(curva([[0,-0.1],[0.15,-0.06],[0.13,0.05],[0.17,0.18],[0,0.2]]), detalhe, andro, 0, 0, 0, 1, 1, 0.75);
-  peca(curva([[0,-0.46],[0.13,-0.41],[0.29,-0.22],[0.24,-0.07],[0.15,0],[0,0.01]]), casco, andro, 0, 0, 0, 1, 1, 0.72);
-  anel(andro, 0.17, 0, 0.75);
-  anel(andro, 0.1, 0.86, 1);
-  peca(cilindro, detalhe, andro, 0, 0.93, 0, 0.08, 0.24, 0.08);
-  peca(bola, luz, andro, 0, 0.55, 0.21, 0.06, 0.08, 0.03);
-  // casaco aberto atrás
-  const tecido = mat(0x6a48c8, 0.5, 0.2);
-  tecido.side = T.DoubleSide;
-  peca(new T.LatheGeometry([[0.44,-0.95],[0.34,-0.55],[0.24,-0.18],[0.17,0.02]].map(([x,y]) => new T.Vector2(x,y)), 32, Math.PI * 0.55, Math.PI * 0.9), tecido, andro, 0, 0, 0, 1, 1, 0.85);
-  const lados = [-1, 1].map(l => {
-    const ombro = junta(andro, 0.39 * l, 0.68);
-    peca(bola, detalhe, ombro, 0, 0, 0, 0.11, 0.11, 0.11);
-    membro(ombro, 0.54, 0.09, 0.095, 0.055);
-    const cotovelo = junta(ombro, 0, -0.55);
-    peca(bola, detalhe, cotovelo, 0, 0, 0, 0.065, 0.065, 0.065);
-    membro(cotovelo, 0.5, 0.06, 0.082, 0.045);
-    peca(bola, detalhe, cotovelo, 0, -0.58, 0, 0.055, 0.11, 0.035);
-    const quadril = junta(andro, 0.16 * l, -0.3);
-    membro(quadril, 0.82, 0.13, 0.155, 0.075);
-    const joelho = junta(quadril, 0, -0.82);
-    peca(bola, detalhe, joelho, 0, 0, 0, 0.085, 0.085, 0.085);
-    membro(joelho, 0.78, 0.08, 0.11, 0.055);
-    peca(curva([[0,-0.82],[0.082,-0.76],[0.09,-0.55],[0.12,-0.3],[0.116,-0.22]]), tecido, joelho);
-    anel(joelho, 0.118, -0.22, 1);
-    peca(bola, tecido, joelho, 0, -0.81, 0.07, 0.088, 0.072, 0.17);
-    peca(bola, tecido, ombro, 0.03 * l, 0.02, 0, 0.14, 0.12, 0.14);
-    return { l, ombro, cotovelo, quadril, joelho };
-  });
-  // cabeça: mesmo visor e olhos da Lumi, com carenagem em formato de cabelo
-  const cranio = new T.Group();
-  cabeca.add(cranio);
-  peca(bola, casco, cranio, 0, 0, 0, 0.9, 1.02, 0.95);
-  // cabelo longo, franja, cílios e bochechas
-  const cabelo = mat(0xa97cff, 0.28, 0.35), rosa = new T.MeshBasicMaterial({ color: 0xff8fc4 });
-  peca(curva([[0,-2.7],[0.55,-2.4],[1,-1.4],[1.14,-0.2],[0.9,0.7],[0,1.14]]), cabelo, cranio, 0, 0, -0.42, 1, 1, 0.55);
-  peca(new T.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.3), cabelo, cranio, 0, 0.02, 0.02, 0.96, 1.13, 1.04);
-  peca(bola, cabelo, cranio, -0.32, 0.74, 0.7, 0.62, 0.2, 0.3).rotation.z = 0.38;
-  peca(bola, cabelo, cranio, 0.52, 0.76, 0.62, 0.36, 0.16, 0.28).rotation.z = -0.5;
-  for (const l of [-1, 1]){
-    peca(curva([[0,-1.8],[0.14,-1.2],[0.22,-0.2],[0.16,0.5],[0,0.65]]), cabelo, cranio, 0.94 * l, 0, 0.12).rotation.z = 0.08 * l;
-    peca(bola, luz, cranio, 0.47 * l, 0.22, 0.93, 0.1, 0.025, 0.03).rotation.z = 0.65 * l;
-    peca(bola, rosa, cranio, 0.45 * l, -0.13, 0.92, 0.1, 0.05, 0.03);
-    peca(new T.TorusGeometry(0.14, 0.035, 12, 32), luz, cranio, 1.13 * l, 0, 0).rotation.y = Math.PI / 2;
-  }
-  const visorMesh = cabeca.children[1];
-  const faciais = [visorMesh, ...olhos.flatMap(o => [o.cheio, o.riso]), boca, bocaO, bocaFala, cranio];
-  const capacete = cabeca.children.filter(m => !faciais.includes(m) && m !== chapeuBR && m !== chapeuRU);
-  const velhos = robo.children.filter(m => m !== cabeca && m !== andro && !pontos.includes(m));
-  function trocarCorpo(a){
-    andro.visible = cranio.visible = a;
-    [...velhos, ...capacete].forEach(m => { if (a) m.visible = false; });
-    if (!a) [...velhos.filter(m => m !== remendo && m !== cinto), ...capacete.filter(m => m !== antena && m.position.y !== 1.07)].forEach(m => m.visible = true);
-    cabeca.scale.setScalar(a ? 0.4 : 1);
-    cabeca.position.set(0, a ? 1.36 : 0.45, 0);
-    visorMesh.scale.set(a ? 0.76 : 0.9, a ? 0.7 : 0.66, 0.5);
-    caixa.classList.toggle("inteiro", a);
-    $("testeAndro").hidden = !a;
-  }
-  // 4 animações: parada, acenar, pensar e dançar
-  let teste = null;
-  for (const b of $("testeAndro").querySelectorAll("button")) b.onclick = () => {
-    const n = b.dataset.a;
-    teste = { n, ate: performance.now() + 5000 };
-    if (n === "dancar") palco("livre"); else { danca = null; $("menu").close(); }
-  };
-  const vai = (o, x, z) => { o.rotation.x += (x - o.rotation.x) * 0.12; o.rotation.z += (z - o.rotation.z) * 0.12; };
-  function animarAndroide(ms, t, h, pensa){
-    const forcado = teste && ms < teste.ate ? teste.n : null;
-    const anim = danca && ms < danca.ate ? "dancar" : pensa || forcado === "pensar" ? "pensar"
-      : forcado === "acenar" || (!forcado && (h === "feliz" || pulo > 0 || t % 14 > 12)) ? "acenar" : "parada";
-    const b = t * Math.PI * 4, m = calmo ? 0 : 1;
-    const gingado = (anim === "dancar" ? Math.sin(b / 2) * 0.16 : Math.sin(t * 0.7) * 0.03) * m;
-    const incl = (anim === "dancar" ? Math.sin(b / 2) * 0.07 : 0) * m;
-    robo.rotation.z = 0;
-    robo.position.x = 0;
-    robo.position.y = anim === "dancar" ? Math.abs(Math.sin(b / 2)) * 0.07 * m : 0;
-    andro.position.x = gingado;
-    andro.rotation.z = incl;
-    cabeca.position.x = gingado - Math.sin(incl) * 1.36;
-    torax.scale.y = 1 + Math.sin(t * 1.8) * 0.012 * m;
-    sombra.scale.setScalar(0.75);
-    pontos.forEach((p, i) => p.position.y = 2 + Math.sin(t * 6 + i) * 0.06);
-    for (const p of lados){
-      const l = p.l, onda = Math.sin(b / 2) * l;
-      let om = [0, 0.14], co = [-0.18, -0.04], dobra = l === 1 ? 0.06 : 0;
-      if (anim === "parada" && l === -1){ om = [0.1, 0.75]; co = [-0.15, -1.65]; }
-      if (anim === "acenar" && l === 1){ om = [0, 1.35]; co = [0, 1.5 + Math.sin(t * 9) * 0.4]; }
-      if (anim === "pensar"){
-        if (l === 1){ om = [-0.7, 0.1]; co = [-2.35, -0.6]; }
-        else { om = [-0.25, 0.1]; co = [-0.35, -1.35]; }
-      }
-      if (anim === "dancar"){ om = [-0.2, 1.4 + onda]; co = [-0.3, 0.8 + Math.sin(b) * 0.4]; dobra = Math.max(0, onda) * 0.35; }
-      vai(p.ombro, om[0], om[1] * l);
-      vai(p.cotovelo, co[0], co[1] * l);
-      vai(p.quadril, -dobra, 0.02 * l - incl);
-      vai(p.joelho, dobra * 2, 0);
-    }
-  }
   const SKINS = {
-    androide: { cor: 0xe6ecf7, det: 0x333a66, andro: true },
     padrao: { cor: 0xcfeaff, det: 0x6f7cf0 },
     brasil: { cor: 0xffffff, det: 0x39492a, mapa: camuflagem(["#596b3a", "#2f3f22", "#6e5a38", "#1c2116"], false), chapeu: chapeuBR, bandeira: bandeiraBR },
     russia: { cor: 0xffffff, det: 0x4c5236, mapa: camuflagem(["#8c8a62", "#4f5b35", "#5f4b34", "#2e3524"], true), chapeu: chapeuRU, bandeira: bandeiraRU },
@@ -920,7 +803,6 @@ aplicar();
     remendo.visible = cinto.visible = !!pele.bandeira;
     remendo.material.map = pele.bandeira || null;
     remendo.material.needsUpdate = true;
-    trocarCorpo(!!pele.andro);
   }
   $("skin").value = SKINS[ler("lumi_skin", "padrao")] ? ler("lumi_skin", "padrao") : "padrao";
   $("skin").onchange = () => { salvar("lumi_skin", $("skin").value); vestir($("skin").value); };
@@ -1082,7 +964,6 @@ aplicar();
     antena.scale.setScalar(0.12 + (fala || pensa ? Math.abs(Math.sin(t * 8)) * 0.04 : 0));
     peito.scale.x = peito.scale.y = 0.12 + Math.sin(t * 2.5) * 0.015;
     extra(ms, t, h, pensa || !!fala);
-    if (pele.andro) animarAndroide(ms, t, h, pensa);
     tela.render(cena, camera);
   });
 })();
