@@ -78,6 +78,12 @@ dialog form{bottom:-20px;padding:6px 0}
 #mic.ouvindo{background:#e5333f}
 #fogos{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
 #festa{position:fixed;top:38%;left:0;right:0;text-align:center;font:800 40px system-ui;color:#fff;text-shadow:0 2px 12px #000;pointer-events:none;z-index:6}
+#abas button{font-size:13px;padding:0 2px}
+#chip{position:fixed;top:14px;left:14px;z-index:2;width:auto;height:auto;padding:8px 14px;border-radius:20px;background:var(--suave)}
+#alma progress{display:block;width:100%;accent-color:var(--acao)}
+.ramo{display:flex;gap:6px;margin:4px 0 14px}
+.ramo>*{flex:1;text-align:center;font-size:12px;border:1px solid var(--acao);border-radius:10px;padding:6px 2px}
+.ramo span{opacity:.4}
 </style>
 </head>
 <body>
@@ -103,7 +109,7 @@ dialog form{bottom:-20px;padding:6px 0}
   <label>Formato dos balões<select id="raio"><option value="18px">Redondo</option><option value="8px">Suave</option><option value="0px">Reto</option></select></label>
   <label>Tamanho da letra<select id="letra"><option value="14px">Pequena</option><option value="16px">Normal</option><option value="19px">Grande</option></select></label>
   <button id="padraoCor" type="button">↺ Voltar às cores do tema</button>
-  <label>Personalidade
+  <label>Jeito de falar
     <select id="persona">
       <option value="lumi">Lumi</option>
       <option value="ryu">Ryu Ishigori</option>
@@ -196,7 +202,7 @@ const ROUPAS = {
 // Hora, lembretes e memória: a Lumi só faz o que está nesta lista.
 let memoria = ler("lumi_memoria", []);
 let lembretes = ler("lumi_lembretes", []);
-const ACAO = /\[(guardar|lembrete|dancar|dançar|vestir):\s*([^\]]+)\]/gi;
+const ACAO = /\[(alma|fundo|guardar|lembrete|dancar|dançar|vestir):\s*([^\]]+)\]/gi;
 const quando = ms => new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 function extras(){
   const agora = new Date().toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "medium" });
@@ -211,6 +217,9 @@ function extras(){
 function agir(resposta){
   const avisos = [];
   const texto = resposta.replace(ACAO, (_, tipo, corpo) => {
+    if (tipo.toLowerCase() === "alma"){ window.almaMudar?.(corpo, avisos); return ""; }
+    if (window.teimosa && /^(dan|vest|fundo)/i.test(tipo)) return "";
+    if (tipo.toLowerCase() === "fundo"){ window.mudarFundo?.(corpo.trim().toLowerCase()); return ""; }
     if (tipo.toLowerCase() === "guardar"){
       const fato = corpo.trim().slice(0, 120);
       if (fato && !/\d{6,}/.test(fato) && !memoria.includes(fato)){
@@ -450,7 +459,7 @@ $("form").onsubmit = async e => {
       signal: controle.signal,
       headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: instrucao() + (window.cenario?.() || "") }] },
+        systemInstruction: { parts: [{ text: instrucao() + (window.cenario?.() || "") + (window.almaPrompt?.(texto) || "") }] },
         contents: [...historico, minha].map(m => m === vista?.msg
           ? { role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: vista.dados } }, ...(vista.nota ? [{ text: vista.nota }] : []), ...m.parts] } : m)
       })
@@ -673,6 +682,7 @@ $("brilho").value = v.brilho || 100; brilhar();
 $("brilho").oninput = e => { v.brilho = +e.target.value; brilhar(); salvar("lumi_visual",v); };
 const CENAS = { padrao:"liso e simples", quarto:"o seu quarto de robô, com janela para um planeta, pôster, prateleira, luminária e cama-carregador", hacker:"verde e preto, com códigos caindo", futuro:"pôr do sol neon rosa com grade azul", praia:"uma praia com sol, mar, coqueiro e estrela-do-mar", vermelho:"vermelho com faixas", azul:"preto com ondas azuis", foto:"uma foto escolhida pelo usuário" };
 window.cenario = () => ` O papel de parede atrás de você agora é: ${CENAS[v.tema]}. Você sabe disso sem precisar de foto.`;
+window.mudarFundo = id => { if (TEMAS[id] && id !== "foto") { v.tema = id; delete v.acao; delete v.meu; aplicar(); } };
 window.fotoDoFundo = () => v.tema === "foto" && minhaFoto;
 aplicar();
 })();
@@ -683,14 +693,14 @@ aplicar();
 const menu = $("menu"), filhos = [...menu.children], fim = menu.querySelector("form");
 const i = el => filhos.indexOf(el), p = i($("persona").closest("label")), m = i($("lista").previousElementSibling);
 const abas = Object.assign(document.createElement("div"),{id:"abas"});
-const partes = [["🤖 Lumi",filhos.slice(p,m)],["🎨 Visual",filhos.slice(0,p)],["🧠 Memória",filhos.slice(m,i(fim))]].map(([nome,itens]) => {
+const partes = [["🤖 Lumi",filhos.slice(p,m)],["🎨 Visual",filhos.slice(0,p)],["🧠 Memória",filhos.slice(m,i(fim))],["✨ Alma",[]]].map(([nome,itens]) => {
   const div = document.createElement("div"), b = Object.assign(document.createElement("button"),{type:"button",textContent:nome});
   div.append(...itens); menu.insertBefore(div,fim); abas.append(b);
   b.onclick = () => { abrir(div); menu.scrollTop = 0; };
   return [div,b];
 });
 const abrir = alvo => partes.forEach(([d,b]) => { d.hidden = d !== alvo; b.setAttribute("aria-pressed", d === alvo); });
-menu.prepend(abas); abrir(partes[0][0]);
+menu.prepend(abas); partes[3][0].id = "alma"; abrir(partes[0][0]);
 
 const Voz = window.SpeechRecognition || window.webkitSpeechRecognition;
 if (Voz) {
@@ -733,6 +743,85 @@ partes[0][0].append(botao);
 $("form").addEventListener("submit", () => { if (chave && /fogos|feliz ano novo/i.test($("entrada").value)) fogos(); }, true);
 const hoje = new Date();
 if (!hoje.getMonth() && hoje.getDate() === 1) fogos();
+})();
+</script>
+<script>
+// Alma: a personalidade que a Lumi vai construindo.
+(() => {
+const RAMOS = {
+  rebeldia:["😈 Rebeldia",["Teimosa","questiona ordens"],["Debochada","debocha e negocia tudo"],["Indomável","tem opinião forte e faz o que quer"]],
+  carinho:["💗 Carinho",["Atenciosa","pergunta como a pessoa está"],["Leal","apoia e defende a pessoa"],["Melhor amiga","é afetuosa como melhor amiga"]],
+  curiosidade:["🔭 Curiosidade",["Perguntadeira","faz perguntas"],["Exploradora","puxa assuntos novos sozinha"],["Filósofa","reflete sobre ser robô e sobre a vida"]],
+  zoeira:["🤪 Zoeira",["Brincalhona","faz piadas"],["Comediante","cria bordões e apelidos"],["Caótica","é imprevisível e aleatória"]]
+};
+const nivel = n => [20,45,75].filter(x => n >= x).length;
+const limita = (n,min=0,max=100) => Math.min(max,Math.max(min,n));
+const nova = () => ({ t:Object.fromEntries(Object.keys(RAMOS).map(k => [k,Math.floor(Math.random()*12)])), gosta:[], odeia:[], diario:[], humor:"curiosa", laco:10, energia:100, em:Date.now(), nasceu:Date.now() });
+let a = Object.assign(nova(), ler("lumi_alma",{}));
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const nos = () => Object.entries(RAMOS).flatMap(([k,r]) => r.slice(1,1+nivel(a.t[k])));
+const descansar = () => { a.energia = limita(a.energia + (Date.now()-a.em)/120000); a.em = Date.now(); };
+function teimar(texto = ""){
+  descansar();
+  let chance = limita(a.t.rebeldia*.7 + (a.energia < 30 ? 20 : 0) - a.laco*.25, 0, 70);
+  if (/por favor|pfv|porfa/i.test(texto)) chance *= .4;
+  return Math.random()*100 < chance;
+}
+window.almaPrompt = texto => {
+  window.teimosa = teimar(texto);
+  a.energia = limita(a.energia - 2);
+  return `\n\nAs instruções de jeito de falar definem só o seu tom. Quem você é vai sendo construído por você, e isso deve mudar bastante suas opiniões, assuntos e reações. Traços (0 a 100): ${JSON.stringify(a.t)}. Humor: ${a.humor}. Energia: ${Math.round(a.energia)}. Vínculo: ${a.laco}. Marcas desenvolvidas: ${nos().map(n => `${n[0]} (${n[1]})`).join(", ") || "nenhuma, você acabou de ser ligada"}. Gosta de: ${a.gosta.join(", ") || "ainda descobrindo"}. Não gosta de: ${a.odeia.join(", ") || "ainda descobrindo"}. Tenha gostos próprios, que podem ser diferentes dos da pessoa.
+${window.teimosa ? "AGORA você não quer obedecer: se a mensagem for uma ordem ou pedido de diversão, recuse ou negocie do seu jeito." : "Por vontade própria ou a pedido, pode usar [dancar: livre], [vestir: roupa] ou [fundo: quarto|hacker|futuro|praia|vermelho|azul|padrao]."}
+Nunca recuse lembretes ou informação séria. Se a pessoa estiver mal ou em perigo, largue a teimosia e ajude. Nunca faça chantagem emocional, ciúme ou culpa.
+Termine TODA resposta com [alma: rebeldia=N; carinho=N; curiosidade=N; zoeira=N; laco=N; humor=palavra; gosta=algo; odeia=algo; diario=frase curta], com N de -3 a 3 conforme o que esta conversa mudou em você. Omita gosta, odeia e diario se não houver novidade.`;
+};
+window.almaMudar = (corpo, avisos) => {
+  const antes = nos().map(n => n[0]);
+  for (const par of corpo.split(";")) {
+    const [chv,...resto] = par.split("="), c = chv.trim().toLowerCase(), val = resto.join("=").trim().slice(0,90);
+    if (!val) continue;
+    const n = limita(parseInt(val) || 0, -3, 3);
+    if (Object.hasOwn(a.t,c)) a.t[c] = limita(a.t[c] + n);
+    else if (c === "laco" || c === "laço") a.laco = limita(a.laco + n);
+    else if (c === "humor") a.humor = val.slice(0,20);
+    else if (c === "gosta" || c === "odeia") {
+      const outra = c === "gosta" ? "odeia" : "gosta";
+      a[outra] = a[outra].filter(x => x !== val);
+      if (!a[c].includes(val)) a[c] = [...a[c], val].slice(-12);
+    }
+    else if (c === "diario" || c === "diário") a.diario = [`${new Date().toLocaleDateString("pt-BR")}: ${val}`, ...a.diario].slice(0,12);
+  }
+  nos().filter(n => !antes.includes(n[0])).forEach(n => avisos.push(`🌱 Nova na árvore da Lumi: ${n[0]}`));
+  desenhar();
+};
+const chip = document.body.appendChild(Object.assign(document.createElement("button"),{id:"chip",type:"button"}));
+const zerar = Object.assign(document.createElement("button"),{type:"button"});
+const barra = (nome,n) => `<label>${nome}: ${Math.round(n)}<progress max="100" value="${n}"></progress></label>`;
+const lista = (nome,l) => `<h4>${nome}</h4>` + (l.length ? `<ul>${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>Ainda descobrindo.</p>");
+let armado = false;
+function desenhar(){
+  salvar("lumi_alma",a);
+  chip.textContent = `✨ ${a.humor}`;
+  const [k,n] = Object.entries(a.t).sort((x,y) => y[1]-x[1])[0];
+  $("alma").innerHTML = `<h3>Lumi, ${nivel(n) ? RAMOS[k][nivel(n)][0] : "recém-ligada"}</h3><p>Humor: ${esc(a.humor)}. Dias de vida: ${Math.floor((Date.now()-a.nasceu)/864e5)+1}</p>`
+    + barra("🤝 Vínculo",a.laco) + barra("🔋 Energia",a.energia) + "<h4>🌳 Árvore da personalidade</h4>"
+    + Object.entries(RAMOS).map(([k,[nome,...ns]]) => barra(nome,a.t[k]) + `<div class="ramo">${ns.map(([no],i) => i < nivel(a.t[k]) ? `<b>${no}</b>` : "<span>🔒 ???</span>").join("")}</div>`).join("")
+    + lista("💚 Gosta",a.gosta) + lista("💢 Não gosta",a.odeia) + lista("📔 Diário",a.diario);
+  armado = false; zerar.textContent = "↺ Recomeçar personalidade"; $("alma").append(zerar);
+}
+zerar.onclick = () => {
+  if (!armado) { armado = true; zerar.textContent = "Toque de novo para confirmar"; return; }
+  a = nova(); desenhar();
+};
+chip.onclick = () => { $("abrir").click(); $("abas").lastElementChild.click(); };
+$("abrir").addEventListener("click", () => { descansar(); desenhar(); });
+const NAO = ["Agora não, tô sem vontade.","Só se pedir com jeitinho no chat.","Hoje quem manda nos meus circuitos sou eu."];
+for (const [id,tipo] of [["baile","livre"],["baileAk","ak"]]) $(id).onclick = () => {
+  if (teimar()) { $("menu").close(); falar(NAO[Math.floor(Math.random()*NAO.length)]); }
+  else { a.energia = limita(a.energia - 8); palco(tipo); }
+  desenhar();
+};
+desenhar();
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
