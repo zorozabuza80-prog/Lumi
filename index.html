@@ -69,6 +69,15 @@ dialog .tema{height:112px;border-radius:14px;border:3px solid transparent;backgr
 dialog .tema[aria-pressed=true]{border-color:var(--acao)}
 .cor{display:flex!important;justify-content:space-between;align-items:center}
 .cor input{width:56px;height:36px;cursor:pointer}
+#chat{padding-top:24px;-webkit-mask-image:linear-gradient(#0000,#000 32px);mask-image:linear-gradient(#0000,#000 32px)}
+#abas,dialog form{position:sticky;z-index:2;background:var(--suave);display:flex;gap:6px}
+#abas{top:-20px;margin:-20px -20px 14px;padding:12px 20px}
+dialog form{bottom:-20px;padding:6px 0}
+#abas button{flex:1;background:var(--fundo)}
+#abas button[aria-pressed=true]{background:var(--acao);color:var(--acaoTexto,var(--fundo))}
+#mic.ouvindo{background:#e5333f}
+#fogos{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#festa{position:fixed;top:38%;left:0;right:0;text-align:center;font:800 40px system-ui;color:#fff;text-shadow:0 2px 12px #000;pointer-events:none;z-index:6}
 </style>
 </head>
 <body>
@@ -430,8 +439,9 @@ $("form").onsubmit = async e => {
   const dono = imagem ? { msg: minha, dados: imagem.split(",")[1] } : ultimaFoto;
   let deuCerto = false;
   // "Espelho": quando o assunto é a aparência, a Lumi recebe uma imagem de si mesma.
-  const espelho = !imagem && /espelho|se olh|te olh|olha pra (voc|ti)|roupa|skin|look|uniforme|visual|vestid/i.test(texto) && window.fotoDaLumi?.();
-  const vista = espelho ? { msg: minha, dados: espelho.split(",")[1], nota: "(Imagem anexada: é você mesma agora, na tela. Não foi o usuário que mandou uma foto.)" } : dono;
+  const espelho = !imagem && /espelho|se olh|te olh|olha pra (voc|ti)|roupa|skin|look|uniforme|visual(?!iz)|vestid/i.test(texto) && window.fotoDaLumi?.();
+  const parede = !imagem && /papel de parede|fundo|cen[aá]rio/i.test(texto) && window.fotoDoFundo?.();
+  const vista = parede ? { msg: minha, dados: parede.split(",")[1], nota: "(Imagem anexada: é o seu papel de parede atual. Não é uma foto nova do usuário.)" } : espelho ? { msg: minha, dados: espelho.split(",")[1], nota: "(Imagem anexada: é você mesma agora, na tela. Não foi o usuário que mandou uma foto.)" } : dono;
   const controle = pedido = new AbortController();
   const relogio = setTimeout(() => controle.abort(), 45000);
   try {
@@ -440,7 +450,7 @@ $("form").onsubmit = async e => {
       signal: controle.signal,
       headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: instrucao() }] },
+        systemInstruction: { parts: [{ text: instrucao() + (window.cenario?.() || "") }] },
         contents: [...historico, minha].map(m => m === vista?.msg
           ? { role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data: vista.dados } }, ...(vista.nota ? [{ text: vista.nota }] : []), ...m.parts] } : m)
       })
@@ -605,18 +615,20 @@ const TEMAS = {
   vermelho:["Vermelho",vermelho,"#4a0008","#fff0ee","#2b0308","#8c0f1c","#ff5a4f"],
   azul:    ["Azul e preto",azul,"#02040a","#e6f0ff","#0b1428","#0d3a8f","#2f8cff"]
 };
+let minhaFoto = ler("lumi_papel","");
+TEMAS.foto = ["Minha foto",null,"#06070d","#ffffff","#151722","#2f3a66","#7fb0ff"];
 const VARS = ["--fundo","--texto","--suave","--meu","--acao"];
 const raiz = document.documentElement.style;
 const v = Object.assign({tema:"quarto",raio:"18px",letra:"16px"}, ler("lumi_visual",{}));
-if (!TEMAS[v.tema]) v.tema = "quarto";
+if (!TEMAS[v.tema] || (v.tema === "foto" && !minhaFoto)) v.tema = "quarto";
 const papel = document.body.appendChild(Object.assign(document.createElement("div"),{id:"papel"}));
 const contraste = h => { const n = parseInt(h.slice(1),16); return (n>>16)*.3 + (n>>8&255)*.6 + (n&255)*.1 > 140 ? "#111" : "#fff"; };
 function aplicar(){
   const [,arte,...cores] = TEMAS[v.tema];
   [...VARS,"--meuTexto","--acaoTexto"].forEach(n => raiz.removeProperty(n));
-  raiz.colorScheme = arte ? (cores[5] ? "light" : "dark") : "";
-  if (arte) VARS.forEach((n,i) => raiz.setProperty(n,cores[i]));
-  papel.style.backgroundImage = arte ? svg(arte) : "none";
+  raiz.colorScheme = cores.length ? (cores[5] ? "light" : "dark") : "";
+  if (cores.length) VARS.forEach((n,i) => raiz.setProperty(n,cores[i]));
+  papel.style.backgroundImage = v.tema === "foto" ? `url("${minhaFoto}")` : arte ? svg(arte) : "none";
   document.body.style.fontFamily = v.tema === "hacker" ? "ui-monospace,monospace" : "";
   for (const [k,nome,txt] of [["acao","--acao","--acaoTexto"],["meu","--meu","--meuTexto"]]) {
     if (v[k]) { raiz.setProperty(nome,v[k]); raiz.setProperty(txt,contraste(v[k])); }
@@ -628,7 +640,7 @@ function aplicar(){
   [...$("temas").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.t === v.tema));
   salvar("lumi_visual",v);
 }
-for (const [id,[nome,arte]] of Object.entries(TEMAS)) {
+for (const [id,[nome,arte]] of Object.entries(TEMAS).filter(t => t[0] !== "foto")) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "tema"; b.dataset.t = id;
   if (arte) b.style.backgroundImage = svg(arte);
@@ -641,7 +653,86 @@ $("corMeu").oninput = e => { v.meu = e.target.value; aplicar(); };
 $("raio").onchange = e => { v.raio = e.target.value; aplicar(); };
 $("letra").onchange = e => { v.letra = e.target.value; aplicar(); };
 $("padraoCor").onclick = () => { delete v.acao; delete v.meu; aplicar(); };
+const meu = document.createElement("button"), escolher = Object.assign(document.createElement("input"),{type:"file",accept:"image/*"});
+meu.type = "button"; meu.className = "tema"; meu.dataset.t = "foto"; meu.innerHTML = "<span>📁 Minha foto</span>";
+if (minhaFoto) meu.style.backgroundImage = `url("${minhaFoto}")`;
+meu.onclick = () => { if (minhaFoto && v.tema !== "foto") { v.tema = "foto"; delete v.acao; delete v.meu; aplicar(); } else escolher.click(); };
+escolher.onchange = async () => {
+  if (!escolher.files[0]) return;
+  const img = await createImageBitmap(escolher.files[0]), e = Math.min(1, 1280 / Math.max(img.width,img.height));
+  const c = Object.assign(document.createElement("canvas"),{width:img.width*e,height:img.height*e});
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  minhaFoto = c.toDataURL("image/jpeg",.75); salvar("lumi_papel",minhaFoto);
+  meu.style.backgroundImage = `url("${minhaFoto}")`; v.tema = "foto"; aplicar(); escolher.value = "";
+};
+$("temas").append(meu);
+$("temas").firstElementChild.style.background = "linear-gradient(135deg,#f6f6fa 50%,#12131c 50%)";
+$("temas").insertAdjacentHTML("afterend",'<label>Brilho do fundo<input type="range" id="brilho" min="30" max="100" style="display:block;width:100%"></label>');
+const brilhar = () => papel.style.filter = `brightness(${(v.brilho || 100)/100})`;
+$("brilho").value = v.brilho || 100; brilhar();
+$("brilho").oninput = e => { v.brilho = +e.target.value; brilhar(); salvar("lumi_visual",v); };
+const CENAS = { padrao:"liso e simples", quarto:"o seu quarto de robô, com janela para um planeta, pôster, prateleira, luminária e cama-carregador", hacker:"verde e preto, com códigos caindo", futuro:"pôr do sol neon rosa com grade azul", praia:"uma praia com sol, mar, coqueiro e estrela-do-mar", vermelho:"vermelho com faixas", azul:"preto com ondas azuis", foto:"uma foto escolhida pelo usuário" };
+window.cenario = () => ` O papel de parede atrás de você agora é: ${CENAS[v.tema]}. Você sabe disso sem precisar de foto.`;
+window.fotoDoFundo = () => v.tema === "foto" && minhaFoto;
 aplicar();
+})();
+</script>
+<script>
+// Abas do menu, microfone e fogos.
+(() => {
+const menu = $("menu"), filhos = [...menu.children], fim = menu.querySelector("form");
+const i = el => filhos.indexOf(el), p = i($("persona").closest("label")), m = i($("lista").previousElementSibling);
+const abas = Object.assign(document.createElement("div"),{id:"abas"});
+const partes = [["🤖 Lumi",filhos.slice(p,m)],["🎨 Visual",filhos.slice(0,p)],["🧠 Memória",filhos.slice(m,i(fim))]].map(([nome,itens]) => {
+  const div = document.createElement("div"), b = Object.assign(document.createElement("button"),{type:"button",textContent:nome});
+  div.append(...itens); menu.insertBefore(div,fim); abas.append(b);
+  b.onclick = () => { abrir(div); menu.scrollTop = 0; };
+  return [div,b];
+});
+const abrir = alvo => partes.forEach(([d,b]) => { d.hidden = d !== alvo; b.setAttribute("aria-pressed", d === alvo); });
+menu.prepend(abas); abrir(partes[0][0]);
+
+const Voz = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Voz) {
+  const mic = Object.assign(document.createElement("button"),{type:"button",id:"mic",textContent:"🎤",ariaLabel:"Falar"});
+  $("enviar").before(mic);
+  let r;
+  mic.onclick = () => {
+    if (r) return r.stop();
+    if (!chave) return;
+    calar(); r = new Voz(); r.lang = "pt-BR"; r.interimResults = true;
+    let ouviu = false;
+    r.onresult = e => { ouviu = true; $("entrada").value = [...e.results].map(x => x[0].transcript).join(""); };
+    r.onerror = () => { $("entrada").placeholder = "Não consegui ouvir. Confira o microfone."; };
+    r.onend = () => { r = null; mic.classList.remove("ouvindo"); if (ouviu) $("form").requestSubmit(); };
+    mic.classList.add("ouvindo"); r.start();
+  };
+}
+
+function fogos(){
+  if ($("fogos")) return;
+  const ano = new Date().getFullYear();
+  const aviso = document.body.appendChild(Object.assign(document.createElement("div"),{id:"festa",textContent:`Feliz ${ano}! 🎆`}));
+  const c = document.body.appendChild(Object.assign(document.createElement("canvas"),{id:"fogos",width:innerWidth,height:innerHeight}));
+  const g = c.getContext("2d"), calmo = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let pontos = [], n = 0;
+  (function quadro(){
+    if (!calmo && n % 24 === 0 && n < 300) {
+      const x = c.width*(.15+Math.random()*.7), y = c.height*(.12+Math.random()*.4), cor = `hsl(${Math.random()*360},100%,65%)`;
+      for (let k = 0; k < 60; k++) { const a = Math.random()*6.28, f = 1+Math.random()*4; pontos.push({x,y,cor,dx:Math.cos(a)*f,dy:Math.sin(a)*f,vida:1}); }
+    }
+    g.clearRect(0,0,c.width,c.height);
+    pontos = pontos.filter(q => q.vida > 0);
+    for (const q of pontos) { q.x += q.dx; q.y += q.dy; q.dy += .05; q.vida -= .014; g.globalAlpha = Math.max(0,q.vida); g.fillStyle = q.cor; g.fillRect(q.x,q.y,3,3); }
+    if (++n < 380) requestAnimationFrame(quadro); else { c.remove(); aviso.remove(); }
+  })();
+}
+const botao = Object.assign(document.createElement("button"),{type:"button",textContent:"🎆 Soltar fogos"});
+botao.onclick = () => { menu.close(); fogos(); };
+partes[0][0].append(botao);
+$("form").addEventListener("submit", () => { if (chave && /fogos|feliz ano novo/i.test($("entrada").value)) fogos(); }, true);
+const hoje = new Date();
+if (!hoje.getMonth() && hoje.getDate() === 1) fogos();
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
