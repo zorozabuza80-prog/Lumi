@@ -56,6 +56,19 @@ dialog button{width:100%;font-size:15px}
 .item span{flex:1;overflow-wrap:anywhere}
 dialog .item button{width:42px}
 #lista{margin-bottom:14px;font-size:14px}
+#papel{position:fixed;inset:0;z-index:-1;background:center bottom/cover no-repeat;pointer-events:none}
+.msg{border-radius:var(--raio,18px);font-size:var(--letra,16px);box-shadow:0 2px 8px #0003}
+.eu{color:var(--meuTexto,var(--texto))}
+#form{border:1px solid var(--acao)}
+#enviar{color:var(--acaoTexto,var(--fundo))}
+#abrir{background:var(--suave)}
+dialog{border-top:3px solid var(--acao)}
+#temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:6px 0 14px}
+dialog .tema{height:112px;border-radius:14px;border:3px solid transparent;background:center bottom/cover;display:flex;align-items:flex-end;padding:0;overflow:hidden}
+.tema span{width:100%;background:#000b;color:#fff;font-size:12px;line-height:1.3;padding:4px}
+dialog .tema[aria-pressed=true]{border-color:var(--acao)}
+.cor{display:flex!important;justify-content:space-between;align-items:center}
+.cor input{width:56px;height:36px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -74,6 +87,13 @@ dialog .item button{width:42px}
   </form>
 </main>
 <dialog id="menu">
+  <label>Papel de parede</label>
+  <div id="temas"></div>
+  <label class="cor">Cor dos botões <input type="color" id="corAcao"></label>
+  <label class="cor">Cor das minhas mensagens <input type="color" id="corMeu"></label>
+  <label>Formato dos balões<select id="raio"><option value="18px">Redondo</option><option value="8px">Suave</option><option value="0px">Reto</option></select></label>
+  <label>Tamanho da letra<select id="letra"><option value="14px">Pequena</option><option value="16px">Normal</option><option value="19px">Grande</option></select></label>
+  <button id="padraoCor" type="button">↺ Voltar às cores do tema</button>
   <label>Personalidade
     <select id="persona">
       <option value="lumi">Lumi</option>
@@ -531,6 +551,98 @@ $("voz").onchange = () => {
 };
 
 inicio();
+</script>
+<script>
+// Aparência: papéis de parede e cores, salvos no aparelho.
+(() => {
+const R = (x,y,w,h,f,r=0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+const C = (x,y,r,f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const P = (d,f,s="none",w=2) => `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`;
+const varios = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join("");
+const ceu = (a,b) => `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>` + R(0,0,400,860,"url(#g)");
+const svg = c => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 860" preserveAspectRatio="xMidYMax slice">${c}</svg>`)}")`;
+
+const hacker = R(0,0,400,860,"#020a04") + varios(20,i => varios(36,j => {
+  const f = (j*7+i*13)%31;
+  return f<18 ? `<text x="${i*20+4}" y="${j*24+18}" font-family="monospace" font-size="15" fill="#2bff77" opacity="${f/36}">${"01アカサ<>#$"[(i*5+j*3)%9].replace("<","&lt;").replace(">","&gt;")}</text>` : "";
+}));
+const futuro = ceu("#0b0630","#3a0f63") + varios(40,i=>C(i*97%400,i*53%480,1.3,"#bdf4ff")) + C(200,600,110,"#ff4fd8")
+  + varios(5,i=>R(80,590+i*18,240,3+i*2,"#3a0f63")) + R(0,640,400,220,"#10062a")
+  + varios(8,i=>P(`M0 ${642+i*i*4.5}H400`,"none","#25e6ff")) + varios(13,i=>P(`M${200+(i-6)*18} 640L${200+(i-6)*90} 860`,"none","#25e6ff"));
+const praia = ceu("#6fd0ff","#ffe9b8") + C(310,170,52,"#ffd23f") + R(0,520,400,140,"#1598c4")
+  + varios(4,i=>P(`M0 ${545+i*30}q25-12 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0`,"none","#d8f8ff",3))
+  + P("M0 650Q130 610 260 665T400 650V860H0Z","#f2d08a") + P("M50 760Q40 560 90 430","none","#8a5a2b",16)
+  + ["q-70-30-90 30","q-40-70-100-50","q10-80 70-70","q60-40 90 20","q40 0 50 70"].map(d=>P("M90 430"+d+"Z","#1f8a4c","#1f8a4c",12)).join("")
+  + C(88,442,11,"#6b3f1d") + P("M300 760l14 30 32 3-25 21 8 32-29-18-29 18 8-32-25-21 32-3Z","#ff7a59");
+const vermelho = ceu("#4a0008","#a3101f") + varios(9,i=>P(`M-40 ${i*130}L440 ${i*130-220}v55L-40 ${i*130+55}Z`, i%2?"#ff3b4822":"#1a000433"))
+  + C(340,130,90,"#ff5a4f33") + C(60,740,130,"#2a000655");
+const azul = R(0,0,400,860,"#02040a") + varios(11,i=>`<circle cx="400" cy="0" r="${60+i*62}" fill="none" stroke="#1769ff" stroke-width="${i%3?2:12}" opacity="${.65-i*.04}"/>`)
+  + varios(7,i=>`<circle cx="0" cy="860" r="${40+i*45}" fill="none" stroke="#22c1ff" opacity=".35"/>`);
+const quarto = ceu("#242b55","#39447c")
+  + varios(5,i=>P(`M${i*100} 0V640`,"none","#4b579a")) + P("M0 190H400","none","#4b579a")
+  // janela com planeta
+  + R(22,215,160,150,"#9fd8ff",26) + R(32,225,140,130,"#070b22",20) + C(125,270,24,"#ffb86b") + P("M88 280q38 14 75-22","none","#ffe2b8",4)
+  + varios(12,i=>C(40+i*47%125,235+i*31%112,1.6,"#fff")) + P("M102 225v130M32 290h140","none","#9fd8ff",5)
+  // pôster e prateleira
+  + R(250,215,110,140,"#14182e",8) + P("M305 320c-70-45-30-90 0-55c30-35 70 10 0 55Z","#ff6f91") + P("M265 340h25l8-10 10 18 8-8h30","none","#5ff3ff",3)
+  + R(220,440,170,10,"#9fd8ff",4) + R(232,402,26,38,"#5ff3ff",6) + R(238,396,14,6,"#5ff3ff") + C(295,418,20,"#ffd166") + C(295,418,7,"#39447c") + R(335,410,40,30,"#ff8a7a",6)
+  // chão, tapete e cama-carregador
+  + R(0,640,400,220,"#171b33") + varios(9,i=>P(`M${i*50} 640L${i*80-120} 860`,"none","#2a3158"))
+  + `<ellipse cx="200" cy="755" rx="160" ry="42" fill="#5560d8" opacity=".6"/>`
+  + R(40,510,34,200,"#9fd8ff",16) + R(60,625,300,70,"#c9d4ee",18) + R(82,596,80,42,"#fff",20) + R(160,612,204,78,"#5ff3ff",18)
+  + R(225,636,70,30,"#14182e",6) + R(295,644,6,14,"#14182e") + varios(3,i=>R(232+i*20,642,15,18,"#6dff9c",2))
+  + R(70,692,16,34,"#7c86b8") + R(334,692,16,34,"#7c86b8") + P("M57 540C5 560 0 690 30 735","none","#ffd166",6) + R(18,728,30,40,"#ffd166",6)
+  // luminária
+  + P("M385 640V540q0-40-35-40","none","#c9d4ee",7) + P("M325 525q25-55 55 0Z","#ffd166") + P("M328 525L290 625H410L377 525Z","#ffd16622");
+
+// [nome, desenho, fundo, texto, balão, minhas, ação, claro?]
+const TEMAS = {
+  padrao:  ["Clássico"],
+  quarto:  ["Quarto da Lumi",quarto,"#242b55","#eef2ff","#14182e","#3d4590","#5ff3ff"],
+  hacker:  ["Hacker",hacker,"#020a04","#b9ffd0","#07190d","#0f3d20","#2bff77"],
+  futuro:  ["Futurista",futuro,"#10062a","#f1eaff","#1d1047","#4b1d7a","#25e6ff"],
+  praia:   ["Praia",praia,"#bfe9ff","#103447","#fffaf0","#bdeaf5","#007a99",1],
+  vermelho:["Vermelho",vermelho,"#4a0008","#fff0ee","#2b0308","#8c0f1c","#ff5a4f"],
+  azul:    ["Azul e preto",azul,"#02040a","#e6f0ff","#0b1428","#0d3a8f","#2f8cff"]
+};
+const VARS = ["--fundo","--texto","--suave","--meu","--acao"];
+const raiz = document.documentElement.style;
+const v = Object.assign({tema:"quarto",raio:"18px",letra:"16px"}, ler("lumi_visual",{}));
+if (!TEMAS[v.tema]) v.tema = "quarto";
+const papel = document.body.appendChild(Object.assign(document.createElement("div"),{id:"papel"}));
+const contraste = h => { const n = parseInt(h.slice(1),16); return (n>>16)*.3 + (n>>8&255)*.6 + (n&255)*.1 > 140 ? "#111" : "#fff"; };
+function aplicar(){
+  const [,arte,...cores] = TEMAS[v.tema];
+  [...VARS,"--meuTexto","--acaoTexto"].forEach(n => raiz.removeProperty(n));
+  raiz.colorScheme = arte ? (cores[5] ? "light" : "dark") : "";
+  if (arte) VARS.forEach((n,i) => raiz.setProperty(n,cores[i]));
+  papel.style.backgroundImage = arte ? svg(arte) : "none";
+  document.body.style.fontFamily = v.tema === "hacker" ? "ui-monospace,monospace" : "";
+  for (const [k,nome,txt] of [["acao","--acao","--acaoTexto"],["meu","--meu","--meuTexto"]]) {
+    if (v[k]) { raiz.setProperty(nome,v[k]); raiz.setProperty(txt,contraste(v[k])); }
+  }
+  $("corAcao").value = getComputedStyle(document.documentElement).getPropertyValue("--acao").trim();
+  $("corMeu").value = getComputedStyle(document.documentElement).getPropertyValue("--meu").trim();
+  raiz.setProperty("--raio",v.raio); raiz.setProperty("--letra",v.letra);
+  $("raio").value = v.raio; $("letra").value = v.letra;
+  [...$("temas").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.t === v.tema));
+  salvar("lumi_visual",v);
+}
+for (const [id,[nome,arte]] of Object.entries(TEMAS)) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "tema"; b.dataset.t = id;
+  if (arte) b.style.backgroundImage = svg(arte);
+  b.innerHTML = `<span>${nome}</span>`;
+  b.onclick = () => { v.tema = id; delete v.acao; delete v.meu; aplicar(); };
+  $("temas").append(b);
+}
+$("corAcao").oninput = e => { v.acao = e.target.value; aplicar(); };
+$("corMeu").oninput = e => { v.meu = e.target.value; aplicar(); };
+$("raio").onchange = e => { v.raio = e.target.value; aplicar(); };
+$("letra").onchange = e => { v.letra = e.target.value; aplicar(); };
+$("padraoCor").onclick = () => { delete v.acao; delete v.meu; aplicar(); };
+aplicar();
+})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
