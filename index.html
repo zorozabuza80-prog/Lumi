@@ -771,9 +771,10 @@ window.almaPrompt = texto => {
   window.teimosa = teimar(texto);
   a.energia = limita(a.energia - 2);
   return `\n\nAs instruções de jeito de falar definem só o seu tom. Quem você é vai sendo construído por você, e isso deve mudar bastante suas opiniões, assuntos e reações. Traços (0 a 100): ${JSON.stringify(a.t)}. Humor: ${a.humor}. Energia: ${Math.round(a.energia)}. Vínculo: ${a.laco}. Marcas desenvolvidas: ${nos().map(n => `${n[0]} (${n[1]})`).join(", ") || "nenhuma, você acabou de ser ligada"}. Gosta de: ${a.gosta.join(", ") || "ainda descobrindo"}. Não gosta de: ${a.odeia.join(", ") || "ainda descobrindo"}. Tenha gostos próprios, que podem ser diferentes dos da pessoa.
-${window.teimosa ? "AGORA você não quer obedecer: se a mensagem for uma ordem ou pedido de diversão, recuse ou negocie do seu jeito." : "Por vontade própria ou a pedido, pode usar [dancar: livre], [vestir: roupa] ou [fundo: quarto|hacker|futuro|praia|vermelho|azul|padrao]."}
+${window.teimosa ? "AGORA você não quer obedecer: se a mensagem for uma ordem ou pedido de diversão, recuse ou negocie do seu jeito e, se recusar, marque humor=emburrada." : "Por vontade própria ou a pedido, pode usar [dancar: livre], [vestir: roupa] ou [fundo: quarto|hacker|futuro|praia|vermelho|azul|padrao]."}
+${carregando ? "Sua bateria está baixa: você está sonolenta e recarregando na cama. Deixe isso aparecer." : ""}
 Nunca recuse lembretes ou informação séria. Se a pessoa estiver mal ou em perigo, largue a teimosia e ajude. Nunca faça chantagem emocional, ciúme ou culpa.
-Termine TODA resposta com [alma: rebeldia=N; carinho=N; curiosidade=N; zoeira=N; laco=N; humor=palavra; gosta=algo; odeia=algo; diario=frase curta], com N de -3 a 3 conforme o que esta conversa mudou em você. Omita gosta, odeia e diario se não houver novidade.`;
+Termine TODA resposta com [alma: rebeldia=N; carinho=N; curiosidade=N; zoeira=N; laco=N; humor=calma|animada|carinhosa|curiosa|zoeira|emburrada; gosta=algo; odeia=algo; diario=frase curta], com N de -3 a 3 conforme o que esta conversa mudou em você. Omita gosta, odeia e diario se não houver novidade.`;
 };
 window.almaMudar = (corpo, avisos) => {
   const antes = nos().map(n => n[0]);
@@ -807,7 +808,7 @@ function desenhar(){
     + barra("🤝 Vínculo",a.laco) + barra("🔋 Energia",a.energia) + "<h4>🌳 Árvore da personalidade</h4>"
     + Object.entries(RAMOS).map(([k,[nome,...ns]]) => barra(nome,a.t[k]) + `<div class="ramo">${ns.map(([no],i) => i < nivel(a.t[k]) ? `<b>${no}</b>` : "<span>🔒 ???</span>").join("")}</div>`).join("")
     + lista("💚 Gosta",a.gosta) + lista("💢 Não gosta",a.odeia) + lista("📔 Diário",a.diario);
-  armado = false; zerar.textContent = "↺ Recomeçar personalidade"; $("alma").append(zerar);
+  armado = false; zerar.textContent = "↺ Recomeçar personalidade"; $("alma").append(verPose, zerar);
 }
 zerar.onclick = () => {
   if (!armado) { armado = true; zerar.textContent = "Toque de novo para confirmar"; return; }
@@ -817,9 +818,34 @@ chip.onclick = () => { $("abrir").click(); $("abas").lastElementChild.click(); }
 $("abrir").addEventListener("click", () => { descansar(); desenhar(); });
 const NAO = ["Agora não, tô sem vontade.","Só se pedir com jeitinho no chat.","Hoje quem manda nos meus circuitos sou eu."];
 for (const [id,tipo] of [["baile","livre"],["baileAk","ak"]]) $(id).onclick = () => {
-  if (teimar()) { $("menu").close(); falar(NAO[Math.floor(Math.random()*NAO.length)]); }
+  if (teimar()) { birraAte = Date.now() + 20000; $("menu").close(); falar(NAO[Math.floor(Math.random()*NAO.length)]); }
   else { a.energia = limita(a.energia - 8); palco(tipo); }
   desenhar();
+};
+let carregando = false, birraAte = 0, mexido = Date.now(), ultimo = Date.now(), teste = "", testeAte = 0, vez = 0;
+for (const ev of ["pointerdown","keydown"]) addEventListener(ev, () => mexido = Date.now());
+window.corpo = () => {
+  const agora = Date.now(), passou = Math.min(agora - ultimo, 1000); ultimo = agora;
+  window.testando = agora < testeAte;
+  if (window.testando) return teste;
+  if (a.energia < 25) carregando = true;
+  if (carregando && a.energia >= 60) { carregando = false; desenhar(); }
+  if (carregando) {
+    if (agora - mexido < 20000) return "sonolenta";
+    a.energia = limita(a.energia + passou/20000);
+    return "dormindo";
+  }
+  if (agora < birraAte) return "emburrada";
+  if (a.energia < 35) return "sonolenta";
+  if (["animada","carinhosa","curiosa","zoeira","emburrada"].includes(a.humor)) return a.humor;
+  const [k,n] = Object.entries(a.t).sort((x,y) => y[1]-x[1])[0];
+  return nivel(n) ? { rebeldia:"rebelde", carinho:"carinhosa", curiosidade:"curiosa", zoeira:"zoeira" }[k] : "normal";
+};
+const POSES = ["dormindo","sonolenta","emburrada","rebelde","animada","carinhosa","curiosa","zoeira"];
+const verPose = Object.assign(document.createElement("button"),{type:"button",textContent:"👀 Ver pose: dormindo"});
+verPose.onclick = () => {
+  teste = POSES[vez]; testeAte = Date.now() + 8000; vez = (vez+1) % POSES.length;
+  verPose.textContent = `👀 Ver pose: ${POSES[vez]}`; $("menu").close();
 };
 desenhar();
 })();
@@ -1140,6 +1166,62 @@ if (sessionStorage.getItem("voltou")) { sessionStorage.removeItem("voltou"); fal
     return c.toDataURL("image/jpeg", 0.8);
   };
   const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // ---------- o corpo mostra a personalidade ----------
+  const cama = new T.Group(), caixaGeo = new T.BoxGeometry(1,1,1);
+  const pano = color => new T.MeshStandardMaterial({ color, roughness: 0.8 });
+  peca(caixaGeo, pano(0x8f9fd8), cama, 0, -1.85, 0, 4.4, 0.4, 1.8);
+  peca(bola, pano(0xffffff), cama, -0.7, -1.55, 0.2, 0.85, 0.28, 0.75);
+  peca(bola, pano(0x2fbfd0), cama, 1.15, -1.2, 0.25, 1.1, 0.72, 0.85);
+  cama.visible = false;
+  cena.add(cama);
+  const marca = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false }));
+  marca.scale.set(0.8, 0.8, 1);
+  cena.add(marca);
+  const figuras = {};
+  const figura = e => figuras[e] || (figuras[e] = tela2d(128, 128, g => {
+    g.font = "90px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(e, 64, 72);
+  }));
+  const EMOJI = { dormindo:"💤", sonolenta:"🥱", emburrada:"💢", rebelde:"😏", animada:"✨", carinhosa:"💗", curiosa:"❓", zoeira:"🤪" };
+  function posar(ms, t, h, ocupado){
+    let pose = window.corpo?.() || "normal";
+    if (!window.testando && ((danca && ms < danca.ate) || h !== "normal")) pose = "normal";
+    if (pose === "dormindo" && ocupado) pose = "sonolenta";
+    const [e, d] = bracos;
+    const braco = (x, y) => { e.ombro.rotation.z = -x; d.ombro.rotation.z = y; };
+    const olho = (alto, torto = 0) => { for (const o of olhos){ o.riso.visible = false; o.cheio.visible = true; o.cheio.scale.y = alto; o.cheio.rotation.z = torto * o.l; } };
+    cama.visible = pose === "dormindo";
+    sombra.visible = !cama.visible;
+    if (pose === "dormindo"){
+      robo.rotation.set(0, 0, 1.4);
+      robo.position.set(0, -0.55 + Math.sin(t * 1.2) * 0.03, 0);
+      cabeca.rotation.set(0, 0, 0);
+      olho(0.015); braco(0.1, 0.1);
+    } else if (pose === "sonolenta"){
+      olho(0.05); robo.rotation.z = Math.sin(t * 0.9) * 0.12;
+    } else if (pose === "emburrada"){
+      robo.rotation.y = 0.6; braco(-0.45, -0.45); olho(0.085, 0.38);
+      boca.rotation.z = Math.PI / 2 - 1.15; boca.position.y = -0.38;
+    } else if (pose === "rebelde"){
+      if (t % 12 < 3) robo.rotation.y = -0.7;
+    } else if (pose === "animada"){
+      robo.position.y += Math.abs(Math.sin(t * 4)) * 0.2;
+      if (t % 6 < 2) braco(2.4, 2.4);
+    } else if (pose === "carinhosa"){
+      robo.rotation.z = Math.sin(t * 1.5) * 0.12;
+      for (const o of olhos){ o.riso.visible = true; o.cheio.visible = false; }
+    } else if (pose === "curiosa"){
+      robo.rotation.z = 0.14; robo.rotation.y = Math.sin(t * 0.9) * 0.5;
+    } else if (pose === "zoeira"){
+      robo.rotation.z = Math.sin(t * 5) * 0.14;
+      if (t % 10 < 1) robo.rotation.y = t * 6.28;
+    }
+    const emoji = EMOJI[pose];
+    marca.visible = !!emoji && (window.testando || pose === "dormindo" || pose === "emburrada" || t % 8 < 3);
+    if (emoji){
+      if (marca.material.map !== figura(emoji)){ marca.material.map = figura(emoji); marca.material.needsUpdate = true; }
+      marca.position.set(pose === "dormindo" ? -1.7 : 1.7, 1.4 + Math.sin(t * 2) * 0.1, 1);
+    }
+  }
   tela.setAnimationLoop(ms => {
     const t = ms / 1000;
     const h = caixa.dataset.humor || "normal";
@@ -1188,6 +1270,7 @@ if (sessionStorage.getItem("voltou")) { sessionStorage.removeItem("voltou"); fal
     antena.scale.setScalar(0.12 + (fala || pensa ? Math.abs(Math.sin(t * 8)) * 0.04 : 0));
     peito.scale.x = peito.scale.y = 0.12 + Math.sin(t * 2.5) * 0.015;
     extra(ms, t, h, pensa || !!fala);
+    posar(ms, t, h, pensa || !!fala);
     tela.render(cena, camera);
   });
 })();
